@@ -481,6 +481,14 @@
         margin: 0;
       }
     }
+    .cv-headline { text-align: center; font-size: calc(var(--size-subheaders) + 1pt); color: #444; margin-bottom: 4px; }
+    .cv-skill { margin-bottom: 4px; }
+    .cv-loading { color: #666; padding: 40px 0; }
+    #cv-fit { font-size: 12px; line-height: 1.5; margin: 10px 0; }
+    #cv-fit b { display: block; margin-top: 8px; }
+    .fit-chip { display: inline-block; padding: 2px 8px; margin: 3px 4px 0 0; border-radius: 999px; background: #e3f4e8; color: #14532d; }
+    .fit-chip.gap { background: #fdecd8; color: #7c2d12; }
+    button.fb-btn { cursor: pointer; } button.fb-btn:disabled { opacity: .5; cursor: default; }
   </style>
 </head>
 <body>
@@ -498,12 +506,15 @@
     </div>
 
     <button class="fb-btn fb-btn-save" id="save-btn" onclick="saveCV()" disabled>💾 Save CV to Firebase</button>
+    <button class="fb-btn fb-btn-back" id="word-btn" onclick="downloadWord()" disabled>⬇️ Download Word (.docx)</button>
+    <button class="fb-btn fb-btn-back" id="rebuild-btn" onclick="rebuildCV()" disabled>🔄 Rebuild from job description</button>
 
     <select class="version-select" id="version-select" onchange="loadVersion(this.value)" style="display:none">
       <option value="">— Load a saved version —</option>
     </select>
 
     <div id="fb-status"></div>
+    <div id="cv-fit"></div>
     <!-- END FIREBASE ACTIONS -->
 
     <button class="print-btn" onclick="window.print()">Print / Export to PDF</button>
@@ -602,133 +613,8 @@
     <!-- THE RESUME SHEET -->
     <div class="resume-sheet" id="resume-sheet">
 
-      <!-- VISUAL PAGE BREAK MARKERS -->
-      <div class="page-break-indicator indicator-page-1" data-label="End of A4 Page 1"></div>
-      <div class="page-break-indicator indicator-page-2" data-label="End of A4 Page 2"></div>
-
-      <!-- HEADER -->
-      <h1 contenteditable="true">Harsh Patel</h1>
-      <div class="contact-info" contenteditable="true">
-        patelharsh513@gmail.com &nbsp;&bull;&nbsp; +4915560938054 &nbsp;&bull;&nbsp; Berlin, Germany &nbsp;&bull;&nbsp; <a href="https://linkedin.com/in/patelharsh513" target="_blank">linkedin.com/in/patelharsh513</a>
-      </div>
-
-      <!-- PROFILE -->
-      <h2 contenteditable="true">Profile</h2>
-      <p contenteditable="true">
-        Operations Manager and AI Tools Builder with 9+ years of experience across industrial engineering, supply chain, logistics, and food-tech operations. At Bella &amp; Bona GmbH Berlin, independently built 9 production tools from scratch — including a Gemini AI quality control system adopted across two cities, a full BEO/BOM catering platform, a €1,000/month cost-saving dispatch app prototype with live GPS tracking, and a complete B2B SaaS pantry platform — achieving 97.5%+ on-time delivery, 9.3/10 client rating, and 30% year-on-year logistics cost reduction. Earlier at Engineering Technique India, progressed from Design Engineer to Business Development Manager over 6.5 years, owning end-to-end operations across welding machine manufacturing and in-house 3D printer development. Combines engineering precision with startup-speed execution and genuine ownership mindset.
-      </p>
-
-      <!-- PROFESSIONAL EXPERIENCE -->
-      <h2 contenteditable="true">Professional Experience</h2>
-
-      <div class="job-entry">
-        <div class="job-header">
-          <span class="job-title" contenteditable="true">Quality & Operations Coordinator — AI Tools Owner</span>
-          <span class="job-date" contenteditable="true">01.2025 - Current</span>
-        </div>
-        <div class="job-description" contenteditable="true">Bella &amp; Bona GmbH · Berlin, Germany &nbsp;|&nbsp; Progression: Driver → Logistics Specialist (May 2025) → Quality &amp; Operations Coordinator (May 2026)</div>
-        <ul contenteditable="true">
-          <li><span class="bold-lead">Operational Performance:</span> Maintained on-time delivery above 97.5% and delivery rating above 9.3/10 across 12 partner logistics companies; reduced logistics cost by ~30% year-on-year through routing optimisation and KPI-driven accountability.</li>
-          <li><span class="bold-lead">KPI Reporting &amp; Analytics:</span> Authored and distributed 50+ daily KPI reports (Feb–May 2026) via Microsoft Teams; engineered an AI-powered KPI Dashboard (React, TypeScript, Firebase, GitHub Actions) tracking costs, performance and driver metrics — used by management and investors.</li>
-          <li><span class="bold-lead">AI Quality Control System:</span> Designed and deployed a Gemini AI–powered QC web app for real-time dish verification (portion weights, temperatures, photos) — adopted across Berlin and Munich kitchens and formally documented as official company SOP, replacing all paper-based HACCP records.</li>
-          <li><span class="bold-lead">Catering &amp; Dispatch Operations:</span> Managed dispatch routing in Tiramizoo for all daily deliveries; personally executed on-site catering for key accounts including PayPal (300–350 personalised meal labels every Thursday) and GetYourGuide (370 guests weekly at Schönhauser Allee).</li>
-          <li><span class="bold-lead">8 Production Tools Built:</span> Independently designed and deployed — KPI Dashboard (React, TypeScript, Firebase, 12 driver companies), Culinary QC App (Gemini AI, adopted Berlin &amp; Munich), Catering Label Generator (4,175 dish entries, bilingual DE/EN, GYG Smart Portal), LabelGen Pro (300–350 personalised meal labels weekly), ProGlove Bowl Tracking System (real-time barcode scanner integration, prevented loss of 50+ bowls), Catering BEO/BOM Generator &amp; Tracker (event order management, Bill of Materials automation, allergen-aware label generation), B&amp;B Pantry SaaS Platform (role-based auth, 40-item catalogue, cart system, HACCP validation, invoice management), KPI AI App (paste Excel → instant cost breakdown distributed to all logistics partners).</li>
-          <li><span class="bold-lead">Cost Reduction Initiative — Dispatch Platform:</span> Identified that Tiramizoo (current routing tool) costs €1,000/month and lacks real-time driver tracking. Independently designed and built a replacement web app and Android app with live GPS driver tracking and route management — prototype complete and demo-ready, pending internal implementation approval.</li>
-          <li><span class="bold-lead">HACCP &amp; Compliance:</span> Named HACCP CCP Responsible Person for Berlin (Critical severity) — sole owner of weekly temperature log submissions. Authored the official Dispatch SOP (Dispatch_SOP_OMS_Dispatch_Process.pdf), shared directly with Co-Founders as the Berlin reference document.</li>
-        </ul>
-      </div>
-
-      <div class="job-entry">
-        <div class="job-header">
-          <span class="job-title" contenteditable="true">Design Engineer → Business Development Manager</span>
-          <span class="job-date" contenteditable="true">06.2016 - 10.2024</span>
-        </div>
-        <div class="job-description" contenteditable="true">Engineering Technique · India &nbsp;|&nbsp; Promoted from Design Engineer to Business Development Manager over 6.5 years across two divisions</div>
-        <ul contenteditable="true">
-          <li><span class="bold-lead">Welding Machine Division (Years 1–3):</span> Joined as Design Engineer converting legacy AutoCAD drawings into full 3D SolidWorks models and rendered assemblies. Progressively took ownership of the complete machine lifecycle — from customer order intake through material procurement, supplier negotiation, vendor development and management, production planning, quality inspection, and final dispatch. Worked hands-on on the shop floor alongside fabrication and CNC machining teams to ensure delivery accuracy and quality standards.</li>
-          <li><span class="bold-lead">3D Printing Division (Years 4–6.5):</span> Transitioned to lead the company's new additive manufacturing division. Initially managed import and commissioning of FDM and DLP printers from China; subsequently led the in-house design and development of proprietary 3D printers, expanding build volumes up to 500mm³. Provided engineering input on material sustainability and structural integrity of printed parts.</li>
-          <li><span class="bold-lead">Business Development &amp; Customer Management:</span> Grew into full commercial responsibility — acquiring clients, scoping technical requirements, quoting, negotiating, and managing order queues end-to-end. Handled urgent delivery escalations and maintained consistently high customer satisfaction across both B2B manufacturing clients and 3D printing service customers.</li>
-        </ul>
-      </div>
-
-      <div class="job-entry">
-        <div class="job-header">
-          <span class="job-title" contenteditable="true">Design Engineer</span>
-          <span class="job-date" contenteditable="true">07.2015 - 05.2016</span>
-        </div>
-        <div class="job-description" contenteditable="true">Kustomind Design LLP · India</div>
-        <ul contenteditable="true">
-          <li>Reverse-engineered tractor-mounted combine harvester components for Mahindra & Mahindra using Solid Edge, optimising for field durability and reduced manufacturing cost.</li>
-          <li>Designed industrial HVAC enclosures for Larsen & Toubro and belt-conveyor handling systems for Minipan (Italy) using Autodesk Inventor.</li>
-        </ul>
-      </div>
-
-      <!-- EDUCATION -->
-      <h2 contenteditable="true">Education</h2>
-      <div class="edu-entry">
-        <div class="edu-header">
-          <span class="job-title" contenteditable="true">Bachelor of Mechanical Engineering</span>
-          <span class="edu-date" contenteditable="true">07.2012 - 06.2016</span>
-        </div>
-        <div class="job-description" contenteditable="true">Gujarat Technological University</div>
-        <ul contenteditable="true">
-          <li>Core coursework in CAD design, Machine Kinematics, Materials testing, and manufacturing systems.</li>
-          <li><span class="bold-lead">Key Project:</span> Designed and built a hybrid solar-powered air conditioning unit integrated into a two-stroke vehicle, optimizing environmental sustainability for urban transport.</li>
-        </ul>
-      </div>
-
-      <!-- SKILLS -->
-      <h2 contenteditable="true">Skills</h2>
-      <div class="skills-container">
-        <div class="skills-column">
-          <h3 contenteditable="true">Core & Technical Skills</h3>
-          <ul contenteditable="true">
-            <li>DFM & DFA / DFMEA Quality Controls</li>
-            <li>Supply Chain & Logistics Systems</li>
-            <li>Full-Stack Software Development (Web Applications)</li>
-            <li>Process & Operations Optimization</li>
-            <li>AI Systems Integration & OCR Automation</li>
-          </ul>
-        </div>
-        <div class="skills-column">
-          <h3 contenteditable="true">Software & Technologies</h3>
-          <ul contenteditable="true">
-            <li><strong>CAD/PLM:</strong> SolidWorks, Autodesk Inventor, Solid Edge</li>
-            <li><strong>Slicers:</strong> CURA, Magics, Chitubox</li>
-            <li><strong>Development:</strong> React, TypeScript, Firebase, CSS, HTML5</li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- LANGUAGES -->
-      <h2 contenteditable="true">Languages</h2>
-      <p contenteditable="true"><strong>English</strong> — Native/Bilingual &nbsp;&nbsp;|&nbsp;&nbsp; <strong>German</strong> — Conversational</p>
-
-      <!-- REFERENCES -->
-      <h2 contenteditable="true">References</h2>
-      <div class="references-container">
-        <div class="ref-card">
-          <h3 contenteditable="true">Matteo Cricco</h3>
-          <p style="font-style: italic;" contenteditable="true">Co-Founder & CEO, Bella Bona GmbH</p>
-          <p contenteditable="true">Email: Matteo@Bellabona.com</p>
-          <p contenteditable="true">Phone: (+49) 151 540 79664</p>
-        </div>
-        <div class="ref-card">
-          <h3 contenteditable="true">Ravindra Kulkarni</h3>
-          <p style="font-style: italic;" contenteditable="true">Founder & CEO, Engineering Technique</p>
-          <p contenteditable="true">Email: rkulkarni@enggtechnique.com</p>
-          <p contenteditable="true">Phone: (+91) 98240 15262</p>
-        </div>
-      </div>
-
-      <!-- DECLARATION -->
-      <div class="declaration-section">
-        <p style="font-style: italic; border-top: 1px solid #000000; padding-top: 10px;" contenteditable="true">I hereby declare that the information provided is accurate to the best of my knowledge.</p>
-        <div class="declaration-flex" contenteditable="true">
-          <span>HARSHKUMAR PATEL</span>
-          <span>Berlin, 15.07.2026</span>
-        </div>
-      </div>
+      <!-- Filled by cv_engine.js from the job description -->
+      <p class="cv-loading">Building the CV for this job…</p>
 
     </div>
   </div>
@@ -758,10 +644,12 @@
     }
   </script>
 
-  <!-- Firebase module (separate from original JS to keep original untouched) -->
+  <script src="cv_engine.js"></script>
+  <script src="cv_browser.js"></script>
+  <!-- Loads the job, builds its CV and saves it -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
-    import { getDatabase, ref, get, set, push, update } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
+    import { getDatabase, ref, get, set, update } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCVFwDMNN4p0MXzcpJi7amNPOiBPCRDJRQ",
@@ -776,128 +664,92 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    // Get jobId from URL
-    const params = new URLSearchParams(window.location.search);
-    const jobId = params.get('jobId');
+    const jobId = new URLSearchParams(window.location.search).get('jobId');
+    const $ = (id) => document.getElementById(id);
+    const sheet = $('resume-sheet'), saveBtn = $('save-btn'), versionSelect = $('version-select');
+    const cvPath = `career-ops/cvs/${jobId || '_standalone'}`;
+    let job = { title: 'Operations Manager', company: 'General', jd: '' }, model = null;
 
-    const statusEl = document.getElementById('fb-status');
-    const saveBtn = document.getElementById('save-btn');
-    const versionSelect = document.getElementById('version-select');
+    const setStatus = (msg, type = '') => { $('fb-status').textContent = msg; $('fb-status').className = type; };
 
-    function setStatus(msg, type='') {
-      statusEl.textContent = msg;
-      statusEl.className = type;
+    function showFit() {
+      const box = $('cv-fit'); box.replaceChildren();
+      const group = (label, items, cls) => {
+        if (!items.length) return;
+        const b = document.createElement('b'); b.textContent = label; box.appendChild(b);
+        items.forEach((t) => { const s = document.createElement('span'); s.className = 'fit-chip ' + cls; s.textContent = t; box.appendChild(s); });
+      };
+      if (jobId && model.thinJd) { const p = document.createElement('div'); p.textContent = '⚠️ This job has little or no description saved, so the CV is based mostly on the job title.'; box.appendChild(p); }
+      group('In the ad and on your CV', model.matched, '');
+      group('In the ad, not on your CV', model.gaps, 'gap');
     }
 
-    if (!jobId) {
-      setStatus('No job selected — edits will not be saved.', 'err');
-      // Still enable save so user can use as standalone editor
-      saveBtn.disabled = false;
-      saveBtn.textContent = '💾 Save (no job linked)';
-    } else {
-      // Load job info for banner
-      get(ref(db, `career-ops/jobs/${jobId}`)).then(snap => {
-        const job = snap.val();
-        if (job) {
-          document.getElementById('job-banner').style.display = 'block';
-          document.getElementById('banner-title').textContent = job.title || 'Untitled';
-          document.getElementById('banner-company').textContent = job.company || '';
-          document.title = `CV — ${job.title} @ ${job.company}`;
-        }
-      });
+    function show(html) { sheet.innerHTML = html; }
 
-      // Load saved CV versions
-      get(ref(db, `career-ops/cvs/${jobId}`)).then(snap => {
-        const data = snap.val();
-        if (data && data.versions) {
-          const versions = Object.entries(data.versions).sort((a,b)=>b[0].localeCompare(a[0]));
-          versions.forEach(([key, v]) => {
-            const opt = document.createElement('option');
-            opt.value = key;
-            opt.textContent = `${v.label || key} — ${v.savedAt || ''}`;
-            versionSelect.appendChild(opt);
-          });
-          versionSelect.style.display = 'block';
+    window.rebuildCV = () => {
+      model = CVEngine.buildModel(job);
+      show(CVEngine.toHtml(model)); showFit();
+      setStatus(`Built for this job (${model.trackLabel}). Save to keep it.`, 'ok');
+    };
 
-          // Auto-load latest version into sheet
-          if (versions.length > 0) {
-            const latest = versions[0][1];
-            if (latest.html) {
-              document.getElementById('resume-sheet').innerHTML = latest.html;
-              setStatus(`Loaded: ${latest.label || versions[0][0]}`, 'ok');
-            }
-          }
-        }
-        saveBtn.disabled = false;
-      }).catch(() => {
-        saveBtn.disabled = false;
-        setStatus('Ready to save', '');
-      });
+    // What is on screen, with your edits. Very old saved pages can't be read back.
+    const onScreen = () => { const m = CVEngine.fromSheet(sheet); if (!m) throw new Error('This is an old version. Press "Rebuild from job description" first.'); return m; };
+
+    window.downloadWord = async () => {
+      try { setStatus('Preparing Word file…'); CVTools.download(await CVTools.toBase64(onScreen()), CVEngine.fileName(job)); setStatus('✓ Word file downloaded', 'ok'); }
+      catch (e) { setStatus(e.message, 'err'); }
+    };
+
+    function addVersion(key, v, first) {
+      const opt = document.createElement('option');
+      opt.value = key; opt.textContent = v.label || key;
+      versionSelect.insertBefore(opt, first ? versionSelect.options[1] || null : null);
+      versionSelect.style.display = 'block';
     }
 
-    // Save current CV state
-    window.saveCV = async function() {
-      saveBtn.disabled = true;
-      setStatus('Saving…', '');
+    window.saveCV = async () => {
+      saveBtn.disabled = true; setStatus('Saving…');
       try {
-        const sheet = document.getElementById('resume-sheet');
-        const html = sheet.innerHTML;
-        const now = new Date();
-        const label = `v${now.toISOString().slice(0,16).replace('T',' ')}`;
-
-        const path = jobId
-          ? `career-ops/cvs/${jobId}/versions/${Date.now()}`
-          : `career-ops/cvs/_standalone/versions/${Date.now()}`;
-
-        await set(ref(db, path), {
-          html,
-          savedAt: now.toISOString().slice(0,16).replace('T',' '),
-          label
-        });
-
-        // Mark job as cv_ready if it was 'new'
+        const edited = onScreen(), now = new Date(), key = String(now.getTime());
+        const version = { html: sheet.innerHTML, savedAt: now.toISOString().slice(0, 16).replace('T', ' '), label: `Saved ${now.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}` };
+        await set(ref(db, `${cvPath}/versions/${key}`), version);
+        // Keep the Word file in step, so every tool that uses it gets the same CV
+        await set(ref(db, `${cvPath}/docx`), await CVTools.record(job, edited, model));
         if (jobId) {
-          const jobSnap = await get(ref(db, `career-ops/jobs/${jobId}/status`));
-          if (jobSnap.val() === 'new') {
-            await update(ref(db, `career-ops/jobs/${jobId}`), { status: 'cv_ready' });
-          }
+          const st = (await get(ref(db, `career-ops/jobs/${jobId}/status`))).val();
+          await update(ref(db, `career-ops/jobs/${jobId}`), { cvGeneratedAt: now.toISOString(), ...(!st || st === 'new' ? { status: 'cv_ready' } : {}) });
         }
-
-        // Add to version dropdown
-        const opt = document.createElement('option');
-        opt.value = Date.now();
-        opt.textContent = `${label} (just saved)`;
-        opt.dataset.html = html;
-        versionSelect.insertBefore(opt, versionSelect.options[1]);
-        versionSelect.style.display = 'block';
-
-        setStatus(`✓ Saved: ${label}`, 'ok');
-      } catch(e) {
-        setStatus('Save failed: ' + e.message, 'err');
-      }
+        addVersion(key, version, true); versionSelect.value = key;
+        setStatus('✓ Saved', 'ok');
+      } catch (e) { setStatus('Save failed: ' + e.message, 'err'); }
       saveBtn.disabled = false;
     };
 
-    // Load a saved version back into the sheet
-    window.loadVersion = async function(versionKey) {
-      if (!versionKey) return;
-      setStatus('Loading…', '');
+    window.loadVersion = async (key) => {
+      if (!key) return;
+      setStatus('Loading…');
       try {
-        const path = jobId
-          ? `career-ops/cvs/${jobId}/versions/${versionKey}`
-          : `career-ops/cvs/_standalone/versions/${versionKey}`;
-        const snap = await get(ref(db, path));
-        const v = snap.val();
-        if (v && v.html) {
-          document.getElementById('resume-sheet').innerHTML = v.html;
-          setStatus(`Loaded: ${v.label || versionKey}`, 'ok');
-        } else {
-          setStatus('Version not found', 'err');
-        }
-      } catch(e) {
-        setStatus('Load failed: ' + e.message, 'err');
-      }
+        const v = (await get(ref(db, `${cvPath}/versions/${key}`))).val();
+        if (!v || !v.html) throw new Error('Version not found');
+        show(CVTools.cleanHtml(v.html)); setStatus(`Loaded: ${v.label || key}`, 'ok');
+      } catch (e) { setStatus('Load failed: ' + e.message, 'err'); }
     };
+
+    try {
+      if (jobId) {
+        const saved = (await get(ref(db, `career-ops/jobs/${jobId}`))).val();
+        if (!saved) throw new Error('This job is no longer on the board.');
+        job = saved;
+        $('job-banner').style.display = 'block';
+        $('banner-title').textContent = job.title || 'Untitled'; $('banner-company').textContent = job.company || '';
+        document.title = `CV: ${job.title} at ${job.company}`;
+      }
+      window.rebuildCV();
+      const versions = Object.entries((await get(ref(db, `${cvPath}/versions`))).val() || {}).sort((a, b) => b[0].localeCompare(a[0]));
+      versions.forEach(([k, v]) => addVersion(k, v));
+      if (versions.length) { show(CVTools.cleanHtml(versions[0][1].html)); versionSelect.value = versions[0][0]; setStatus('Loaded your last saved version', 'ok'); }
+      ['save-btn', 'word-btn', 'rebuild-btn'].forEach((id) => { $(id).disabled = false; });
+    } catch (e) { setStatus(e.message, 'err'); show('<p class="cv-loading">The CV could not be loaded.</p>'); }
   </script>
 
 </body>
