@@ -12,6 +12,7 @@ window.CVTools = (() => {
     document.head.appendChild(s);
   }));
   const toBase64 = async (model) => { const d = await loadDocx(); return d.Packer.toBase64String(CVEngine.toDocx(model, d)); };
+  const letterToBase64 = async (letter) => { const d = await loadDocx(); return d.Packer.toBase64String(CVEngine.letterToDocx(letter, d)); };
   const download = (b64, name) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const a = document.createElement('a');
@@ -20,6 +21,8 @@ window.CVTools = (() => {
   };
   // The record that is stored under career-ops/cvs/{jobId}/docx
   const record = async (job, model, base) => ({ docx: await toBase64(model), filename: CVEngine.fileName(job), savedAt: new Date().toISOString(), track: base.track, engine: CVEngine.VERSION, matched: base.matched, gaps: base.gaps });
+  // The record that is stored under career-ops/cvs/{jobId}/letter
+  const letterRecord = async (job, letter, html) => ({ docx: await letterToBase64(letter), filename: CVEngine.fileName(job, 'Cover_Letter'), savedAt: new Date().toISOString(), engine: CVEngine.VERSION, ...(html ? { html } : {}) });
   // Saved CV pages come from the database, so scripts and unsafe links are removed first
   const cleanHtml = (html) => {
     const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
@@ -30,5 +33,5 @@ window.CVTools = (() => {
     return doc.body.innerHTML;
   };
   const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '');
-  return { toBase64, download, record, cleanHtml, safeUrl };
+  return { toBase64, letterToBase64, download, record, letterRecord, cleanHtml, safeUrl };
 })();

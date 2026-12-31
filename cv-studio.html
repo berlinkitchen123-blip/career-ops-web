@@ -13,8 +13,8 @@
       --sheet-padding-bottom: 50px;
       --sheet-padding-left: 50px;
       --sheet-padding-right: 50px;
-      --text-color: #000000;
-      --accent-color: #000000;
+      --text-color: #1F2933;
+      --accent-color: #1F3A5F;
 
       /* Font Sizes in PT */
       --size-name: 22pt;
@@ -52,7 +52,7 @@
     }
 
     body {
-      font-family: Arial, sans-serif;
+      font-family: Calibri, Carlito, Arial, sans-serif;
       background-color: var(--page-bg);
       color: var(--text-color);
       line-height: 1.5;
@@ -481,8 +481,30 @@
         margin: 0;
       }
     }
-    .cv-headline { text-align: center; font-size: calc(var(--size-subheaders) + 1pt); color: #444; margin-bottom: 4px; }
-    .cv-skill { margin-bottom: 4px; }
+    /* The sheet: one column, left aligned, easy to read for people and for ATS software */
+    .resume-sheet h1 { text-align: left; text-transform: none; letter-spacing: 0; line-height: 1.15; }
+    .resume-sheet h2 { text-transform: none; letter-spacing: 0; }
+    .resume-sheet p, .resume-sheet li { text-align: left; }
+    .resume-sheet .contact-info { text-align: left; word-spacing: 0; color: #52606d; }
+    .resume-sheet .job-description { font-style: normal; color: var(--accent-color); margin-bottom: 4px; }
+    .resume-sheet .job-date, .resume-sheet .edu-date { color: #52606d; }
+    .cv-headline { font-size: calc(var(--size-subheaders) + 1.5pt); margin-bottom: 2px; }
+    .cv-target { font-weight: 700; color: var(--accent-color); margin-bottom: 4px; }
+    .resume-sheet .cv-results { background: #e8eef5; color: var(--accent-color); font-weight: 700; padding: 5px 8px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .resume-sheet .cv-skill { margin-bottom: 4px; }
+    .cl-to { margin-bottom: 14px; } .resume-sheet .cl-date { margin-bottom: 18px; }
+    .resume-sheet .cl-subject { font-size: calc(var(--size-subheaders) + 1.5pt); font-weight: 700; color: var(--accent-color); }
+    #letter-sheet { display: none; } #letter-sheet .contact-info { border-bottom: 1.5px solid var(--accent-color); padding-bottom: 8px; }
+    #letter-sheet p, #letter-sheet li, .cl-to { font-size: calc(var(--size-body) + 1pt); } #letter-sheet p { margin-bottom: 12px; } #letter-sheet li strong { color: var(--accent-color); }
+    #letter-sheet [data-cl="signature"] { font-weight: 700; }
+    body.letter #letter-sheet { display: block; } body.letter #resume-sheet, body.letter #cv-fit, body.letter #version-select { display: none !important; }
+    .indicator-page-1 { top: calc(297mm - var(--sheet-padding-bottom)); }
+    .indicator-page-2 { top: calc(297mm * 2 - var(--sheet-padding-top) - var(--sheet-padding-bottom) * 2); }
+    .doc-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .doc-tabs button { flex: 1; padding: 10px 6px; border-radius: 6px; border: 1px solid #334155; background: transparent; color: #cbd5e1; font-weight: 700; cursor: pointer; }
+    .doc-tabs button.on { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .fit-score { font-size: 13px; margin-top: 8px; }
+    @media print { .resume-sheet { padding-top: 0 !important; padding-bottom: 0 !important; } }
     .cv-loading { color: #666; padding: 40px 0; }
     #cv-fit { font-size: 12px; line-height: 1.5; margin: 10px 0; }
     #cv-fit b { display: block; margin-top: 8px; }
@@ -493,9 +515,10 @@
 </head>
 <body>
 
+  <style id="print-margin">@page { size: A4; margin: 50px 0; }</style>
   <!-- DESIGN STUDIO SIDEBAR PANEL -->
   <div class="designer-sidebar">
-    <h3>🎨 Arial CV Studio</h3>
+    <h3>🎨 CV Studio</h3>
 
     <!-- FIREBASE ACTIONS (only addition to original) -->
     <a href="index.html" class="fb-btn fb-btn-back">← Back to Job Board</a>
@@ -505,9 +528,11 @@
       <div class="job-company-label" id="banner-company"></div>
     </div>
 
-    <button class="fb-btn fb-btn-save" id="save-btn" onclick="saveCV()" disabled>💾 Save CV to Firebase</button>
+    <div class="doc-tabs"><button id="tab-cv" class="on" onclick="showDoc('cv')">📄 CV</button><button id="tab-letter" onclick="showDoc('letter')">✉️ Cover letter</button></div>
+
+    <button class="fb-btn fb-btn-save" id="save-btn" onclick="saveCV()" disabled>💾 Save</button>
     <button class="fb-btn fb-btn-back" id="word-btn" onclick="downloadWord()" disabled>⬇️ Download Word (.docx)</button>
-    <button class="fb-btn fb-btn-back" id="rebuild-btn" onclick="rebuildCV()" disabled>🔄 Rebuild from job description</button>
+    <button class="fb-btn fb-btn-back" id="rebuild-btn" onclick="rebuildDoc()" disabled>🔄 Rebuild from job description</button>
 
     <select class="version-select" id="version-select" onchange="loadVersion(this.value)" style="display:none">
       <option value="">— Load a saved version —</option>
@@ -595,11 +620,11 @@
     </div>
     <div class="control-group">
       <label>Text Main Color</label>
-      <input type="color" value="#000000" oninput="updateStyle('--text-color', this.value)">
+      <input type="color" value="#1F2933" oninput="updateStyle('--text-color', this.value)">
     </div>
     <div class="control-group">
       <label>Accent Line Color</label>
-      <input type="color" value="#000000" oninput="updateStyle('--accent-color', this.value)">
+      <input type="color" value="#1F3A5F" oninput="updateStyle('--accent-color', this.value)">
     </div>
   </div>
 
@@ -609,6 +634,9 @@
     <div class="tip-banner">
       🚨 <strong>Live Page Break Tracking:</strong> Look for the red dashed <strong>Page Break</strong> indicators. If any paragraph or card falls past a dashed line, it will spill over onto the next printed A4 page. Simply scale down font sizes or adjust independent spacing values to tuck everything neatly on one page!
     </div>
+
+    <!-- THE COVER LETTER SHEET -->
+    <div class="resume-sheet" id="letter-sheet"></div>
 
     <!-- THE RESUME SHEET -->
     <div class="resume-sheet" id="resume-sheet">
@@ -631,10 +659,14 @@
       document.getElementById('val-' + property).innerText = fullValue;
     }
 
+    // Every printed page gets the same top and bottom margin, not only the first
+    function setPrintMargin(px) { document.getElementById('print-margin').textContent = `@page { size: A4; margin: ${px}px 0; }`; }
+
     function updatePadding(type, value) {
       if (type === 'top-bottom') {
         updateStyle('--sheet-padding-top', value + 'px');
         updateStyle('--sheet-padding-bottom', value + 'px');
+        setPrintMargin(value);
         document.getElementById('val-sheet-padding-top').innerText = value + 'px';
       } else if (type === 'left-right') {
         updateStyle('--sheet-padding-left', value + 'px');
@@ -668,7 +700,8 @@
     const $ = (id) => document.getElementById(id);
     const sheet = $('resume-sheet'), saveBtn = $('save-btn'), versionSelect = $('version-select');
     const cvPath = `career-ops/cvs/${jobId || '_standalone'}`;
-    let job = { title: 'Operations Manager', company: 'General', jd: '' }, model = null;
+    let job = { title: 'Operations Manager', company: 'General', jd: '' }, model = null, doc = 'cv';
+    const letterSheet = $('letter-sheet');
 
     const setStatus = (msg, type = '') => { $('fb-status').textContent = msg; $('fb-status').className = type; };
 
@@ -679,6 +712,7 @@
         const b = document.createElement('b'); b.textContent = label; box.appendChild(b);
         items.forEach((t) => { const s = document.createElement('span'); s.className = 'fit-chip ' + cls; s.textContent = t; box.appendChild(s); });
       };
+      if (jobId && model.keywordMatch != null) { const p = document.createElement('div'); p.className = 'fit-score'; p.textContent = `Skills in the ad that are on your CV: ${model.keywordMatch}%`; box.appendChild(p); }
       if (jobId && model.thinJd) { const p = document.createElement('div'); p.textContent = '⚠️ This job has little or no description saved, so the CV is based mostly on the job title.'; box.appendChild(p); }
       group('In the ad and on your CV', model.matched, '');
       group('In the ad, not on your CV', model.gaps, 'gap');
@@ -692,12 +726,25 @@
       setStatus(`Built for this job (${model.trackLabel}). Save to keep it.`, 'ok');
     };
 
+    window.rebuildLetter = () => { letterSheet.innerHTML = CVEngine.letterToHtml(CVEngine.buildLetter(job)); setStatus('Cover letter built for this job. Read it before you send it.', 'ok'); };
+    window.rebuildDoc = () => (doc === 'cv' ? window.rebuildCV() : window.rebuildLetter());
+    window.showDoc = (which) => {
+      doc = which; document.body.classList.toggle('letter', which === 'letter');
+      $('tab-cv').classList.toggle('on', which === 'cv'); $('tab-letter').classList.toggle('on', which === 'letter');
+      // The browser suggests this as the PDF file name
+      document.title = CVEngine.fileName(job, which === 'cv' ? 'CV' : 'Cover_Letter').replace('.docx', '');
+      setStatus('');
+    };
+
     // What is on screen, with your edits. Very old saved pages can't be read back.
     const onScreen = () => { const m = CVEngine.fromSheet(sheet); if (!m) throw new Error('This is an old version. Press "Rebuild from job description" first.'); return m; };
 
     window.downloadWord = async () => {
-      try { setStatus('Preparing Word file…'); CVTools.download(await CVTools.toBase64(onScreen()), CVEngine.fileName(job)); setStatus('✓ Word file downloaded', 'ok'); }
-      catch (e) { setStatus(e.message, 'err'); }
+      try {
+        setStatus('Preparing Word file…');
+        if (doc === 'letter') { CVTools.download(await CVTools.letterToBase64(CVEngine.letterFromSheet(letterSheet)), CVEngine.fileName(job, 'Cover_Letter')); setStatus('✓ Cover letter downloaded', 'ok'); return; }
+        CVTools.download(await CVTools.toBase64(onScreen()), CVEngine.fileName(job)); setStatus('✓ CV downloaded', 'ok');
+      } catch (e) { setStatus(e.message, 'err'); }
     };
 
     function addVersion(key, v, first) {
@@ -710,6 +757,10 @@
     window.saveCV = async () => {
       saveBtn.disabled = true; setStatus('Saving…');
       try {
+        if (doc === 'letter') {
+          await set(ref(db, `${cvPath}/letter`), await CVTools.letterRecord(job, CVEngine.letterFromSheet(letterSheet), letterSheet.innerHTML));
+          setStatus('✓ Cover letter saved', 'ok'); saveBtn.disabled = false; return;
+        }
         const edited = onScreen(), now = new Date(), key = String(now.getTime());
         const version = { html: sheet.innerHTML, savedAt: now.toISOString().slice(0, 16).replace('T', ' '), label: `Saved ${now.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}` };
         await set(ref(db, `${cvPath}/versions/${key}`), version);
@@ -742,12 +793,14 @@
         job = saved;
         $('job-banner').style.display = 'block';
         $('banner-title').textContent = job.title || 'Untitled'; $('banner-company').textContent = job.company || '';
-        document.title = `CV: ${job.title} at ${job.company}`;
       }
       window.rebuildCV();
       const versions = Object.entries((await get(ref(db, `${cvPath}/versions`))).val() || {}).sort((a, b) => b[0].localeCompare(a[0]));
       versions.forEach(([k, v]) => addVersion(k, v));
       if (versions.length) { show(CVTools.cleanHtml(versions[0][1].html)); versionSelect.value = versions[0][0]; setStatus('Loaded your last saved version', 'ok'); }
+      const letter = (await get(ref(db, `${cvPath}/letter`))).val();
+      if (letter && letter.html) letterSheet.innerHTML = CVTools.cleanHtml(letter.html); else window.rebuildLetter();
+      window.showDoc(new URLSearchParams(window.location.search).get('doc') === 'letter' ? 'letter' : 'cv');
       ['save-btn', 'word-btn', 'rebuild-btn'].forEach((id) => { $(id).disabled = false; });
     } catch (e) { setStatus(e.message, 'err'); show('<p class="cv-loading">The CV could not be loaded.</p>'); }
   </script>
