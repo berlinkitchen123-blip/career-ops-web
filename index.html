@@ -106,6 +106,17 @@ textarea.form-input{resize:vertical;min-height:120px}
 .jd-modal{max-width:720px}
 .jd-content{font-size:13px;line-height:1.7;color:var(--muted);white-space:pre-wrap;margin-top:16px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px;max-height:60vh;overflow-y:auto}
 
+.tool-row{display:flex;gap:10px;align-items:center;margin-bottom:20px}
+.tool-row .form-input{flex:1}
+.tool-row .status-select{width:auto;padding:10px}
+#count{color:var(--muted);font-size:13px;white-space:nowrap}
+.fit-line{font-size:12px;line-height:1.5;color:var(--muted)}
+.fit-line b{color:var(--text)}
+.found-list{max-height:52vh;overflow-y:auto;margin:14px 0;display:flex;flex-direction:column;gap:8px}
+.found-item{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;cursor:pointer}
+.found-item a{color:var(--accent2)}
+.found-item .match-ring{flex-shrink:0}
+
 /* LOADING */
 .loading{text-align:center;padding:60px;color:var(--muted);font-size:14px}
 
@@ -118,6 +129,7 @@ textarea.form-input{resize:vertical;min-height:120px}
 <nav>
   <a href="#" class="nav-logo">🚀 Career-Ops</a>
   <div class="nav-right">
+    <button class="btn btn-primary" onclick="findJobs()">🔎 Find new jobs</button>
     <button class="btn btn-secondary" onclick="openAddModal()">+ Add Job</button>
   </div>
 </nav>
@@ -136,7 +148,8 @@ textarea.form-input{resize:vertical;min-height:120px}
   </div>
 
   <div class="filter-bar">
-    <button class="filter-tab active" onclick="setFilter('all',this)">All</button>
+    <button class="filter-tab active" onclick="setFilter('best',this)">⭐ Best for me</button>
+    <button class="filter-tab" onclick="setFilter('all',this)">All</button>
     <button class="filter-tab" onclick="setFilter('new',this)">🆕 New</button>
     <button class="filter-tab" onclick="setFilter('cv_ready',this)">📄 CV Ready</button>
     <button class="filter-tab" onclick="setFilter('reviewed',this)">👁 Reviewed</button>
@@ -146,6 +159,13 @@ textarea.form-input{resize:vertical;min-height:120px}
     <button class="filter-tab" onclick="setFilter('rejected',this)">❌ Rejected</button>
     <button class="filter-tab" onclick="setFilter('closed',this)">🔒 Closed</button>
     <button class="filter-tab" onclick="setFilter('no_german',this)">🇬🇧 No German needed</button>
+  </div>
+
+  <div class="tool-row">
+    <input class="form-input" id="search" type="search" placeholder="Search title, company or city…" oninput="renderJobs()">
+    <select class="status-select" id="land" onchange="renderJobs()"></select>
+    <select class="status-select" id="sort" onchange="renderJobs()"><option value="fit">Best fit first</option><option value="new">Newest first</option></select>
+    <span id="count"></span>
   </div>
 
   <div id="jobs-container"><div class="loading">Loading jobs…</div></div>
@@ -170,10 +190,6 @@ textarea.form-input{resize:vertical;min-height:120px}
     <div class="form-group">
       <label class="form-label">Job URL (LinkedIn / Indeed / etc.)</label>
       <input class="form-input" id="f-link" placeholder="https://..." type="url">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Match Score (0–100)</label>
-      <input class="form-input" id="f-score" placeholder="e.g. 85" type="number" min="0" max="100">
     </div>
     <div class="form-group">
       <label class="form-label">Job Description *</label>
@@ -209,10 +225,24 @@ textarea.form-input{resize:vertical;min-height:120px}
   </div>
 </div>
 
+<!-- FIND JOBS MODAL -->
+<div class="modal-overlay" id="find-modal">
+  <div class="modal jd-modal">
+    <h3>🔎 Find new jobs</h3>
+    <div class="fit-line" id="find-status"></div>
+    <div class="found-list" id="find-list"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="find-add" onclick="addFound()" style="flex:1;justify-content:center" disabled>Add selected jobs</button>
+      <button class="btn btn-secondary" onclick="closeModal('find-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="cv_engine.js"></script>
 <script src="cv_browser.js"></script>
+<script src="job_finder.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
 import { getDatabase, ref, set, get, push, onValue, update } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
@@ -231,7 +261,8 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
 let allJobs = {};
-let currentFilter = 'all';
+let currentFilter = 'best';
+let checked = {}; // what Claude found when it opened an ad (career-ops/applyLog)
 
 // STATUS CONFIG
 const STATUS_LABELS = {
@@ -252,22 +283,57 @@ const jobsRef = ref(db, 'career-ops/jobs');
 onValue(jobsRef, (snap) => {
   allJobs = Object.fromEntries(Object.entries(snap.val() || {}).filter(([,j]) => j && j.title && j.company));
   // Older descriptions were saved with HTML code in them
-  Object.values(allJobs).forEach(j => { j.jd = CVEngine.cleanText(j.jd); j.german = CVEngine.germanNeed(j); });
-  renderJobs();
-  updateStats();
+  Object.entries(allJobs).forEach(([id, j]) => Object.assign(j, readOnce(id, j)));
+  drawSoon();
 });
 
+onValue(ref(db, 'career-ops/applyLog'), (snap) => { checked = snap.val() || {}; drawSoon(); });
+
+// Many changes in a row are drawn once
+let timer;
+function drawSoon() { clearTimeout(timer); timer = setTimeout(() => { renderJobs(); updateStats(); }, 120); }
+
+// Reading every ad takes a moment, so the result is kept until the job changes
+const readJobs = new Map();
+function readOnce(id, j) {
+  const key = [j.title, j.location, j.jd, j.languageReq].join('|');
+  if (!readJobs.has(id) || readJobs.get(id).key !== key) readJobs.set(id, { key, jd: CVEngine.cleanText(j.jd), fit: CVEngine.fitScore(j) });
+  const { jd, fit } = readJobs.get(id);
+  return { jd, fit };
+}
+
+// Countries with the number of jobs in the open tab
+function showLands(list, chosen) {
+  const n = {}; list.forEach(([,j]) => { const c = j.fit.country || 'Unknown'; n[c] = (n[c] || 0) + 1; });
+  if (chosen && chosen !== 'abroad' && !n[chosen]) n[chosen] = 0;
+  const abroad = list.filter(([,j]) => !['Germany', 'Remote', ''].includes(j.fit.country)).length;
+  document.getElementById('land').innerHTML = `<option value="">🇪🇺 All countries</option><option value="abroad">Outside Germany (${abroad})</option>` + Object.entries(n).sort((a, b) => b[1] - a[1]).map(([c, k]) => `<option value="${c}">${c} (${k})</option>`).join('');
+  document.getElementById('land').value = chosen;
+}
+
+// Open, no German needed, a real fit, and not already ruled out
+const isBest = (id, j) => ['new', 'cv_ready', 'reviewed'].includes(statusOf(j)) && j.fit.german !== 'required' && j.fit.score >= 60 && !/closed|not_a_fit/.test((checked[id] || {}).state);
+
+window.renderJobs = renderJobs;
 function renderJobs() {
-  const container = document.getElementById('jobs-container');
-  const entries = Object.entries(allJobs)
-    .filter(([,j]) => currentFilter === 'all' || (currentFilter === 'no_german' ? j.german !== 'required' && statusOf(j) !== 'closed' : statusOf(j) === currentFilter))
-    .sort((a,b) => (b[1].dateAdded||'').localeCompare(a[1].dateAdded||'') || (b[1].matchScore||0) - (a[1].matchScore||0));
+  const container = document.getElementById('jobs-container'), once = new Set();
+  const land = document.getElementById('land').value;
+  const find = document.getElementById('search').value.trim().toLowerCase(), newest = document.getElementById('sort').value === 'new';
+  const inTab = Object.entries(allJobs)
+    .filter(([id,j]) => currentFilter === 'all' || (currentFilter === 'best' ? isBest(id, j) : currentFilter === 'no_german' ? j.fit.german !== 'required' && statusOf(j) !== 'closed' : statusOf(j) === currentFilter))
+    .filter(([,j]) => !find || `${j.title} ${j.company} ${j.location}`.toLowerCase().includes(find))
+    .sort((a,b) => (newest ? (b[1].dateAdded||'').localeCompare(a[1].dateAdded||'') : 0) || b[1].fit.score - a[1].fit.score || (b[1].dateAdded||'').localeCompare(a[1].dateAdded||''))
+    // the same ad is sometimes saved more than once
+    .filter(([,j]) => currentFilter !== 'best' || (!once.has(JobFinder.key(j)) && once.add(JobFinder.key(j))));
+  showLands(inTab, land);
+  const entries = inTab.filter(([,j]) => !land || (land === 'abroad' ? !['Germany', 'Remote', ''].includes(j.fit.country) : (j.fit.country || 'Unknown') === land));
+  document.getElementById('count').textContent = `${entries.length} jobs`;
 
   if (!entries.length) {
     container.innerHTML = `<div class="empty-state">
       <div class="empty-icon">🔍</div>
       <div class="empty-title">${currentFilter === 'all' ? 'No jobs yet' : 'No jobs in this list'}</div>
-      <div class="empty-sub">${currentFilter === 'all' ? 'Click "Add Job" to add a job manually, or let Claude hunt on LinkedIn for you.' : 'Change filter to see other jobs.'}</div>
+      <div class="empty-sub">${currentFilter === 'all' ? 'Click "Find new jobs" to search company career pages.' : 'Change filter to see other jobs.'}</div>
     </div>`;
     return;
   }
@@ -275,9 +341,10 @@ function renderJobs() {
   container.innerHTML = `<div class="jobs-grid">${entries.map(([id,j]) => jobCard(id,j)).join('')}</div>`;
 }
 
+const ring = (n) => `<div class="match-ring ${n >= 75 ? 'match-high' : n >= 60 ? 'match-mid' : 'match-low'}">${n}%</div>`;
+const fitText = (f) => `<b>${f.label}</b>${f.matched.length ? ' · You have: ' + esc(f.matched.slice(0, 4).join(', ')) : ''}${f.plus.length ? ' · ✅ ' + esc(f.plus.join(', ')) : ''}${f.why.length ? ' · ⚠️ ' + esc(f.why.join(', ')) : ''}`;
+
 function jobCard(id, j) {
-  const score = Number(j.matchScore) || 0;
-  const ringClass = score >= 75 ? 'match-high' : score >= 50 ? 'match-mid' : 'match-low';
   const statusClass = 's-' + statusOf(j);
   const jdShort = (j.jd || '').slice(0,200);
   const cvLink = `cv-studio.html?jobId=${encodeURIComponent(id)}`;
@@ -292,16 +359,18 @@ function jobCard(id, j) {
         <div class="job-company">${esc(j.company||'—')}</div>
         <div class="job-title">${esc(j.title||'Untitled')}</div>
       </div>
-      ${score ? `<div class="match-ring ${ringClass}">${score}%</div>` : ''}
+      ${ring(j.fit.score)}
     </div>
 
     <div class="job-meta">
       <span class="status-badge ${statusClass}">${STATUS_LABELS[statusOf(j)]}</span>
-      ${j.location ? `<span class="meta-pill">📍 ${esc(j.location)}</span>` : ''}
+      ${j.location ? `<span class="meta-pill">📍 ${esc(j.location)}${j.fit.country && !String(j.location).includes(j.fit.country) ? ', ' + j.fit.country : ''}</span>` : ''}
       ${j.source ? `<span class="meta-pill">🌐 ${esc(j.source)}</span>` : ''}
       ${j.dateAdded ? `<span class="meta-pill">📅 ${esc(j.dateAdded)}</span>` : ''}
-      <span class="meta-pill">${GERMAN_LABELS[j.german]}</span>
+      <span class="meta-pill">${GERMAN_LABELS[j.fit.german]}</span>
     </div>
+
+    <div class="fit-line">${fitText(j.fit)}${(checked[id] || {}).note ? `<br>📝 Checked ${esc(checked[id].date)}: ${esc(checked[id].note)}` : ''}</div>
 
     ${jdShort ? `<div class="jd-preview">${esc(jdShort)}…</div>` : ''}
 
@@ -313,7 +382,8 @@ function jobCard(id, j) {
     <div class="card-actions">
       <button class="card-btn card-btn-jd" onclick="viewJD('${id}')">📋 View JD</button>
       <a class="card-btn card-btn-cv" href="${cvLink}">📄 View CV</a>
-      <button class="card-btn card-btn-cv" onclick="downloadCV('${id}')">⬇️ CV</button>
+      <button class="card-btn card-btn-cv" onclick="downloadCV('${id}')">⬇️ Word</button>
+      <button class="card-btn card-btn-cv" onclick="downloadPdf('${id}')">⬇️ PDF</button>
       <button class="card-btn card-btn-cv" onclick="downloadLetter('${id}')">✉️ Letter</button>
       ${CVTools.safeUrl(j.link) ? `<a class="card-btn card-btn-apply" href="${esc(CVTools.safeUrl(j.link))}" target="_blank" rel="noopener">Apply ↗</a>` : ''}
     </div>
@@ -352,6 +422,16 @@ window.downloadCV = async (id) => {
   } catch (e) { toast('CV failed: ' + e.message, true); }
 };
 
+// PDF CV: your last edited version, or a fresh one
+window.downloadPdf = async (id) => {
+  try {
+    toast('Preparing PDF…');
+    const job = allJobs[id], model = CVEngine.buildModel(job), last = Object.values((await get(ref(db, `career-ops/cvs/${id}/versions`))).val() || {}).pop();
+    const sheet = document.createElement('div'); if (last) sheet.innerHTML = CVTools.cleanHtml(last.html);
+    await CVTools.pdf(CVEngine.toPdf({ ...model, ...(last && CVEngine.fromSheet(sheet)) }), CVEngine.fileName(job, 'CV', 'pdf'));
+  } catch (e) { toast('PDF failed: ' + e.message, true); }
+};
+
 // COVER LETTER: your saved version, or one built now with today's date
 window.downloadLetter = async (id) => {
   try {
@@ -370,6 +450,33 @@ async function buildAndSaveCV(id, job) {
   return cv;
 }
 
+// FIND NEW JOBS on company career pages
+let hits = [], gone = [];
+window.findJobs = async () => {
+  const say = (t) => { document.getElementById('find-status').textContent = t; }, list = document.getElementById('find-list'), add = document.getElementById('find-add');
+  document.getElementById('find-modal').classList.add('open'); list.innerHTML = ''; add.disabled = true;
+  try {
+    const r = await JobFinder.run(allJobs, { progress: say });
+    hits = r.found; gone = r.closed.filter((id) => ['new', 'cv_ready', 'reviewed'].includes(statusOf(allJobs[id])));
+    say(`Read ${r.seen.toLocaleString('en-GB')} jobs on ${r.pages} career pages. ${hits.length} new jobs fit you.${gone.length ? ` ${gone.length} saved ads are no longer online and will be marked as closed.` : ''}`);
+    list.innerHTML = hits.map(({ job, fit }, i) => `<label class="found-item"><input type="checkbox" data-hit="${i}" ${fit.score >= 75 && !/right to work/.test(fit.why) ? 'checked' : ''}>${ring(fit.score)}<span><b>${esc(job.title)}</b><br>${esc(job.company)} · ${esc(job.location)}${esc(job.location).includes(fit.country) ? '' : ', ' + fit.country}${job.posted ? ` · online since ${esc(job.posted)}` : ''}${CVTools.safeUrl(job.link) ? ` · <a href="${esc(CVTools.safeUrl(job.link))}" target="_blank" rel="noopener">Open ad ↗</a>` : ''}<br><span class="fit-line">${fitText(fit)}</span></span></label>`).join('');
+    add.disabled = !hits.length && !gone.length;
+  } catch (e) { say('Search failed: ' + e.message); }
+};
+window.addFound = async () => {
+  const pick = [...document.querySelectorAll('[data-hit]:checked')].map((x) => hits[x.dataset.hit]), add = document.getElementById('find-add');
+  add.disabled = true;
+  try {
+    if (gone.length) await update(ref(db, 'career-ops/jobs'), Object.fromEntries(gone.map((id) => [`${id}/status`, 'closed'])));
+    for (const [i, { job, fit }] of pick.entries()) {
+      document.getElementById('find-status').textContent = `Adding ${i + 1} of ${pick.length}: ${job.company}…`;
+      const at = push(ref(db, 'career-ops/jobs')), record = { ...job, matchScore: fit.score, status: 'new', dateAdded: new Date().toISOString().slice(0,10) };
+      await set(at, record); await buildAndSaveCV(at.key, record);
+    }
+    closeModal('find-modal'); toast(`${pick.length} jobs added, each with its CV and cover letter`);
+  } catch (e) { add.disabled = false; toast('Could not add all jobs: ' + e.message, true); }
+};
+
 // VIEW JD
 window.viewJD = (id) => {
   const j = allJobs[id];
@@ -381,8 +488,8 @@ window.viewJD = (id) => {
     j.location ? `<span class="meta-pill">📍 ${esc(j.location)}</span>` : '',
     j.source ? `<span class="meta-pill">🌐 ${esc(j.source)}</span>` : '',
     j.dateAdded ? `<span class="meta-pill">📅 ${esc(j.dateAdded)}</span>` : '',
-    `<span class="meta-pill">${GERMAN_LABELS[j.german]}</span>`,
-    j.matchScore ? `<span class="meta-pill">🎯 ${Number(j.matchScore)||0}% match</span>` : ''
+    `<span class="meta-pill">${GERMAN_LABELS[j.fit.german]}</span>`,
+    `<span class="meta-pill">🎯 ${j.fit.score}% ${j.fit.label}</span>`
   ].join('');
   const applyLink = document.getElementById('jd-apply-link');
   applyLink.href = CVTools.safeUrl(j.link) || '#';
@@ -408,15 +515,15 @@ window.submitJob = async () => {
     company,
     location: document.getElementById('f-location').value.trim(),
     link: document.getElementById('f-link').value.trim(),
-    matchScore: parseInt(document.getElementById('f-score').value)||0,
     jd,
     source: document.getElementById('f-source').value.trim(),
     status: 'new',
     dateAdded: new Date().toISOString().slice(0,10)
   };
+  job.matchScore = CVEngine.fitScore(job).score;
   await set(newRef, job);
 
-  ['f-title','f-company','f-location','f-link','f-score','f-jd','f-source'].forEach(id => document.getElementById(id).value='');
+  ['f-title','f-company','f-location','f-link','f-jd','f-source'].forEach(id => document.getElementById(id).value='');
   closeModal('add-modal');
   toast('Job added. Building its CV and cover letter…');
   try { await buildAndSaveCV(newRef.key, job); toast('Job added, CV and cover letter ready'); }
