@@ -4,10 +4,12 @@ Job board and CV Studio. Jobs and CVs are stored in Firebase under `career-ops/`
 
 | File | What it does |
 |---|---|
-| `index.html` | Job board: add jobs, track status, download the CV and cover letter for each job |
+| `index.html` | Job board: find and add jobs, see how well they fit, track status, download the CV (Word, PDF) and cover letter |
 | `cv-studio.html` | Shows, edits, saves, prints and exports the CV and cover letter for one job |
-| `cv_engine.js` | Builds the CV and cover letter from the job description. Your facts are at the top of this file |
-| `cv_browser.js` | Word export and safe loading for the two pages |
+| `cv_engine.js` | Builds the CV and cover letter from the job description and scores the fit. Your facts are at the top of this file |
+| `job_finder.js` | Searches company career pages in Europe for new jobs. Add more companies in BOARDS at the top of this file |
+| `daily.js` | Helper for the daily task: finds and saves new jobs, picks the best ones and attaches their files. Never sends an application |
+| `cv_browser.js` | Word and PDF export, and safe loading for the two pages |
 
 A CV and a cover letter are built when you add a job. To change your details, edit the FACTS part of `cv_engine.js`, then rebuild:
 

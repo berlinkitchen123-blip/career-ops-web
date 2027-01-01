@@ -490,8 +490,7 @@
     .resume-sheet .job-date, .resume-sheet .edu-date { color: #52606d; }
     .cv-headline { font-size: calc(var(--size-subheaders) + 1.5pt); margin-bottom: 2px; }
     .cv-target { font-weight: 700; color: var(--accent-color); margin-bottom: 4px; }
-    .resume-sheet .cv-results { background: #e8eef5; color: var(--accent-color); font-weight: 700; padding: 5px 8px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .resume-sheet .cv-skill { margin-bottom: 4px; }
+    .resume-sheet .cv-skill { margin-bottom: 4px; } .resume-sheet .cv-skill strong:first-child { color: var(--accent-color); }
     .cl-to { margin-bottom: 14px; } .resume-sheet .cl-date { margin-bottom: 18px; }
     .resume-sheet .cl-subject { font-size: calc(var(--size-subheaders) + 1.5pt); font-weight: 700; color: var(--accent-color); }
     #letter-sheet { display: none; } #letter-sheet .contact-info { border-bottom: 1.5px solid var(--accent-color); padding-bottom: 8px; }
@@ -532,6 +531,7 @@
 
     <button class="fb-btn fb-btn-save" id="save-btn" onclick="saveCV()" disabled>💾 Save</button>
     <button class="fb-btn fb-btn-back" id="word-btn" onclick="downloadWord()" disabled>⬇️ Download Word (.docx)</button>
+    <button class="fb-btn fb-btn-back" onclick="downloadPdf()">⬇️ Download PDF</button>
     <button class="fb-btn fb-btn-back" id="rebuild-btn" onclick="rebuildDoc()" disabled>🔄 Rebuild from job description</button>
 
     <select class="version-select" id="version-select" onchange="loadVersion(this.value)" style="display:none">
@@ -712,7 +712,7 @@
         const b = document.createElement('b'); b.textContent = label; box.appendChild(b);
         items.forEach((t) => { const s = document.createElement('span'); s.className = 'fit-chip ' + cls; s.textContent = t; box.appendChild(s); });
       };
-      if (jobId && model.keywordMatch != null) { const p = document.createElement('div'); p.className = 'fit-score'; p.textContent = `Skills in the ad that are on your CV: ${model.keywordMatch}%`; box.appendChild(p); }
+      if (jobId) { const f = CVEngine.fitScore(job), p = document.createElement('div'); p.className = 'fit-score'; p.textContent = `${f.label}: ${f.score}%${f.plus.concat(f.why).length ? '. ' + f.plus.concat(f.why).join(', ') : ''}`; box.appendChild(p); }
       if (jobId && model.thinJd) { const p = document.createElement('div'); p.textContent = '⚠️ This job has little or no description saved, so the CV is based mostly on the job title.'; box.appendChild(p); }
       group('In the ad and on your CV', model.matched, '');
       group('In the ad, not on your CV', model.gaps, 'gap');
@@ -737,13 +737,23 @@
     };
 
     // What is on screen, with your edits. Very old saved pages can't be read back.
-    const onScreen = () => { const m = CVEngine.fromSheet(sheet); if (!m) throw new Error('This is an old version. Press "Rebuild from job description" first.'); return m; };
+    const onScreen = () => { const m = CVEngine.fromSheet(sheet); if (!m) throw new Error('This is an old version. Press "Rebuild from job description" first.'); return { ...m, meta: model.meta }; };
+    const letterOnScreen = () => ({ ...CVEngine.letterFromSheet(letterSheet), meta: CVEngine.meta(job, 'Cover letter') });
 
     window.downloadWord = async () => {
       try {
         setStatus('Preparing Word file…');
-        if (doc === 'letter') { CVTools.download(await CVTools.letterToBase64(CVEngine.letterFromSheet(letterSheet)), CVEngine.fileName(job, 'Cover_Letter')); setStatus('✓ Cover letter downloaded', 'ok'); return; }
+        if (doc === 'letter') { CVTools.download(await CVTools.letterToBase64(letterOnScreen()), CVEngine.fileName(job, 'Cover_Letter')); setStatus('✓ Cover letter downloaded', 'ok'); return; }
         CVTools.download(await CVTools.toBase64(onScreen()), CVEngine.fileName(job)); setStatus('✓ CV downloaded', 'ok');
+      } catch (e) { setStatus(e.message, 'err'); }
+    };
+
+    window.downloadPdf = async () => {
+      try {
+        setStatus('Preparing PDF…');
+        if (doc === 'letter') await CVTools.pdf(CVEngine.letterToPdf(letterOnScreen()), CVEngine.fileName(job, 'Cover_Letter', 'pdf'));
+        else await CVTools.pdf(CVEngine.toPdf(onScreen()), CVEngine.fileName(job, 'CV', 'pdf'));
+        setStatus('✓ PDF downloaded', 'ok');
       } catch (e) { setStatus(e.message, 'err'); }
     };
 
@@ -758,7 +768,7 @@
       saveBtn.disabled = true; setStatus('Saving…');
       try {
         if (doc === 'letter') {
-          await set(ref(db, `${cvPath}/letter`), await CVTools.letterRecord(job, CVEngine.letterFromSheet(letterSheet), letterSheet.innerHTML));
+          await set(ref(db, `${cvPath}/letter`), await CVTools.letterRecord(job, letterOnScreen(), letterSheet.innerHTML));
           setStatus('✓ Cover letter saved', 'ok'); saveBtn.disabled = false; return;
         }
         const edited = onScreen(), now = new Date(), key = String(now.getTime());
